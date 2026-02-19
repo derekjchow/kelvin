@@ -45,6 +45,7 @@ module rvv_backend_decode_unit_lsu_de2
   EEW_e                                               eew_vs2;          
   EEW_e                                               eew_max;          
 
+  logic                                               valid_lsu;
   logic                                               valid_lsu_opcode;
   logic                                               valid_lsu_mop;
   logic   [`UOP_INDEX_WIDTH-1:0]                      uop_index_base;         
@@ -77,8 +78,8 @@ module rvv_backend_decode_unit_lsu_de2
   assign inst_umop      = lcmd_valid ? lcmd.cmd.bits[17:13] : 'b0;
   assign inst_funct3    = lcmd_valid ? lcmd.cmd.bits[7:5] : 'b0;
   assign inst_vd        = lcmd_valid ? lcmd.cmd.bits[4:0] : 'b0;
-  assign inst_opcode    = lcmd_valid ? lcmd.cmd.opcode : 'b0;
-  assign vector_csr_lsu = lcmd_valid ? lcmd.cmd.arch_state : 'b0;
+  assign inst_opcode    = lcmd_valid ? lcmd.cmd.opcode : LOAD;
+  assign vector_csr_lsu = lcmd_valid ? lcmd.cmd.arch_state : RVVConfigState'('0);
   assign csr_vstart     = lcmd_valid ? lcmd.cmd.arch_state.vstart : 'b0;
   assign uop_index_max  = lcmd_valid ? lcmd.uop_index_max : 'b0;
   assign emul_vd        = lcmd_valid ? lcmd.emul_vd : EMUL_NONE; 
@@ -750,12 +751,24 @@ module rvv_backend_decode_unit_lsu_de2
 
   // pshlsu_valid decide on whether this uop is pushed into LSU RS.
 `ifdef UNMK_USCS_LOAD_NOHANDSHAKE
-  assign pshlsu_valid = !( inst_vm & 
-                          (funct6_lsu.lsu_funct6.lsu_is_store==IS_LOAD) &
-                          ((funct6_lsu.lsu_funct6.lsu_mop==US)||(funct6_lsu.lsu_funct6.lsu_mop==CS))
-                         );
+  // assign pshlsu_valid = !( inst_vm & 
+  //                         (funct6_lsu.lsu_funct6.lsu_is_store==IS_LOAD) &
+  //                         ((funct6_lsu.lsu_funct6.lsu_mop==US)||(funct6_lsu.lsu_funct6.lsu_mop==CS))
+  //                        );
+  // always_comb begin
+  //   pshlsu_valid = !( inst_vm & 
+  //                         (funct6_lsu.lsu_funct6.lsu_is_store==IS_LOAD) &
+  //                         ((funct6_lsu.lsu_funct6.lsu_mop==US)||(funct6_lsu.lsu_funct6.lsu_mop==CS))
+  //                        );
+  // end
+  always_comb begin
+    pshlsu_valid = 'b1;
+  end
 `else
-  assign pshlsu_valid = 1'b1;
+  always_comb begin
+    pshlsu_valid = 'b1;
+  end
+  // assign pshlsu_valid = 1'b1;
 `endif
 
   // assign result to output
@@ -797,7 +810,7 @@ module rvv_backend_decode_unit_lsu_de2
       assign uop[j].last_uop_valid        = last_uop_valid[j];    
       assign uop[j].seg_field_index       = seg_field_index[j];   
       assign uop[j].pshrob_valid          = pshrob_valid[j];   
-      assign uop[j].pshlsu_valid          = pshlsu_valid;   
+      assign uop[j].pshlsu_valid          = pshlsu_valid;
     end
   endgenerate
 
